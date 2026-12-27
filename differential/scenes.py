@@ -30,7 +30,7 @@ def state(t, timeline):
     ramp = u * u / 1.6 if u < .8 else u - .4
     turn = min(u / .8, 1)
     sc = g.diff(W0 * td, K * W0 * ramp)
-    g.backdrop(sc)
+    g.backdrop(sc, t)
     wide, near = np.array((4.4, 2.7, 9.2)), np.array((3.6, 1.8, 4.7))
     close = 0.0
     if idx == 3:

@@ -43,6 +43,11 @@ sun.data.energy = 2.5
 sun.data.angle = math.radians(8)
 sun.rotation_euler = (math.radians(35), math.radians(25), 0)
 sc.collection.objects.link(sun)
+fill = bpy.data.objects.new("fill", bpy.data.lights.new("fill", "SUN"))
+fill.data.energy = 0.8
+fill.data.use_shadow = False
+fill.rotation_euler = (math.radians(70), math.radians(-30), 0)
+sc.collection.objects.link(fill)
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
 cam.data.sensor_fit = "HORIZONTAL"
 sc.collection.objects.link(cam)
@@ -52,6 +57,10 @@ import bmesh
 import geometry as g
 
 mats = {}
+# scenery without outlines, so it stays soft behind the subject
+NO_LINES = {g.HILL, g.HILL2, g.CLOUD, g.TRUNK, g.LEAF, g.LEAF2, g.AUTUMN, g.TUFT}
+plain = bpy.data.collections.new("plain")
+sc.collection.children.link(plain)
 def material(color):
     if color in mats:
         return mats[color]
@@ -90,12 +99,12 @@ def add(name, verts, faces, color):
     bm.free()
     me.materials.append(material(color))
     ob = bpy.data.objects.new(name, me)
-    sc.collection.objects.link(ob)
+    (plain if color in NO_LINES else sc.collection).objects.link(ob)
     return ob
 
 # cartoon outlines
 sc.render.use_freestyle = True
-sc.render.line_thickness = 1.3
+sc.render.line_thickness = 0.7
 layer = sc.view_layers[0]
 layer.use_freestyle = True
 fs = layer.freestyle_settings
@@ -103,7 +112,10 @@ fs.crease_angle = math.radians(125)
 lines = fs.linesets[0] if len(fs.linesets) else fs.linesets.new("outline")
 if lines.linestyle is None:
     lines.linestyle = bpy.data.linestyles.new("ink")
-lines.linestyle.color = (0.04, 0.03, 0.06)
+lines.linestyle.color = (0.07, 0.05, 0.1)
+lines.select_by_collection = True
+lines.collection = plain
+lines.collection_negation = "EXCLUSIVE"
 lines.select_silhouette = True
 lines.select_crease = True
 lines.select_border = False
