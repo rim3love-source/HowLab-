@@ -1,7 +1,7 @@
 # How Lab
 
-لقطة تجريبية (4 ثوانٍ) عن الترس التفاضلي، تُخرج بـ Blender على GitHub Actions.
+فيديو (حوالي 30 ثانية، بالإنجليزية مع تعليق صوتي) عن الترس التفاضلي، تُخرج بـ Blender على GitHub Actions.
 
-**التشغيل:** تبويب Actions ← Render differential test clip ← Run workflow. بعد الانتهاء نزّل `differential-video`.
+**التشغيل:** تبويب Actions ← Render differential video ← Run workflow. بعد الانتهاء نزّل `differential-video`.
 
-**الحالة:** كود Blender و workflow لم يُجرَّبا بعد. التشغيل الأول هو الاختبار.
+**الصوت:** Piper، بصوت `en_US-ljspeech-medium`.

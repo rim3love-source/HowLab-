@@ -1,4 +1,4 @@
-name: Render differential test clip
+name: Render differential video
 on:
   workflow_dispatch:
   push:
@@ -7,26 +7,59 @@ on:
 permissions:
   contents: read
 jobs:
-  render:
+  voice:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install piper-tts numpy
+      - run: python differential/narrate.py
+      - uses: actions/upload-artifact@v4
         with:
-          python-version: "3.11"
-      - name: System packages
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core libfribidi0 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libxkbcommon0
-      - name: Install Blender (bpy) and Pillow
-        run: pip install "bpy==4.5.*" pillow
-      - name: Render frames
-        run: python differential/render_blender.py -- frames
-      - name: Add text and encode
-        run: |
+          name: voice
+          path: |
+            voice.wav
+            timeline.json
+  render:
+    needs: voice
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libxkbcommon0
+      - run: pip install "bpy==4.5.*"
+      - uses: actions/download-artifact@v4
+        with: {name: voice}
+      - run: python differential/render_blender.py -- frames
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: 8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.shard }}
+          path: frames
+  video:
+    needs: render
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+      - run: pip install pillow numpy
+      - uses: actions/download-artifact@v4
+        with: {name: voice}
+      - uses: actions/download-artifact@v4
+        with: {pattern: "frames-*", path: frames, merge-multiple: true}
+      - run: |
           python differential/add_text.py frames
-          ffmpeg -y -framerate 24 -i frames/%04d.png -c:v libx264 -pix_fmt yuv420p differential.mp4
+          ffmpeg -y -framerate 24 -i frames/%04d.png -i voice.wav -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest differential.mp4
       - uses: actions/upload-artifact@v4
         with:
           name: differential-video
