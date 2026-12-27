@@ -1,4 +1,4 @@
-"""blender -b --python-exit-code 1 --python differential/render_blender.py -- OUT_DIR"""
+"""python differential/render_blender.py -- OUT_DIR   (needs the bpy package)"""
 import bpy, sys, os, math
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

@@ -10,23 +10,22 @@ jobs:
   render:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
-    env:
-      BLENDER: blender-4.5.0-linux-x64
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - name: System packages
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core libfribidi0 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libxkbcommon0 python3-pil
-      - name: Download Blender
-        run: |
-          curl -fsSL "https://download.blender.org/release/Blender4.5/$BLENDER.tar.xz" -o /tmp/blender.tar.xz
-          tar -xJf /tmp/blender.tar.xz -C /tmp
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core libfribidi0 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libxkbcommon0
+      - name: Install Blender (bpy) and Pillow
+        run: pip install "bpy==4.5.*" pillow
       - name: Render frames
-        run: /tmp/$BLENDER/blender -b --python-exit-code 1 --python differential/render_blender.py -- frames
+        run: python differential/render_blender.py -- frames
       - name: Add text and encode
         run: |
-          /usr/bin/python3 differential/add_text.py frames
+          python differential/add_text.py frames
           ffmpeg -y -framerate 24 -i frames/%04d.png -c:v libx264 -pix_fmt yuv420p differential.mp4
       - uses: actions/upload-artifact@v4
         with:
